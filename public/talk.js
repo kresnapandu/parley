@@ -1,4 +1,4 @@
-// Tarik giliran baru setiap beberapa detik selama rembuk masih berjalan.
+// Poll for new turns every few seconds while the talk is still running.
 (() => {
   const list = document.getElementById('transcript');
   if (!list || list.dataset.status !== 'active') return;

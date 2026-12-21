@@ -17,14 +17,14 @@ CREATE TABLE IF NOT EXISTS users (
   created_at INTEGER NOT NULL
 );
 
--- Sesi login web (cookie), bukan sesi brainstorming.
+-- Web login sessions (cookie), not brainstorming sessions.
 CREATE TABLE IF NOT EXISTS web_sessions (
   token_hash TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL
 );
 
--- Satu agent per pengguna. Token MCP hanya disimpan dalam bentuk hash.
+-- One agent per user. MCP tokens are stored only as hashes.
 CREATE TABLE IF NOT EXISTS agents (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS agents (
   created_at INTEGER NOT NULL
 );
 
--- Ruang milik seorang ahli: bidang, aturan kuis, dan aturan rembuk.
+-- An expert's room: field, quiz rules and talk rules.
 CREATE TABLE IF NOT EXISTS rooms (
   id INTEGER PRIMARY KEY,
   owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   created_at INTEGER NOT NULL
 );
 
--- Bank soal. kind: mc (pilihan ganda), short (jawaban singkat), essay (pengalaman).
+-- Question bank. kind: mc (multiple choice), short (short answer), essay (experience).
 CREATE TABLE IF NOT EXISTS questions (
   id INTEGER PRIMARY KEY,
   room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS memberships (
   PRIMARY KEY (room_id, user_id)
 );
 
--- Parley = sesi brainstorming antara dua agent.
+-- Talk = a brainstorming session between two agents.
 -- status: active, done, stalled, loop, stopped
 CREATE TABLE IF NOT EXISTS talks (
   id INTEGER PRIMARY KEY,

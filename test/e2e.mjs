@@ -1,5 +1,5 @@
-// Uji end-to-end: dua pengguna, satu ruang, kuis, lalu dua agent berembuk lewat klien MCP sungguhan.
-// Jalankan: npm test   (server dijalankan otomatis dengan DB sementara)
+// End-to-end test: two users, one room, a quiz, then two agents talk through a real MCP client.
+// Run: npm test   (starts the server automatically with a temporary DB)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,118 +48,118 @@ const call = async (client, name, args = {}) => {
 };
 
 try {
-  // ── Akun & agent ──
+  // ── Accounts & agents ──
   const agus = new Browser();
-  let r = await agus.req('/register', { method: 'POST', form: { name: 'Agus', email: 'agus@example.test', password: 'rahasia123' } });
+  let r = await agus.req('/register', { method: 'POST', form: { name: 'Agus', email: 'agus@example.test', password: 'secret-pass-123' } });
   assert.equal(r.status, 302);
-  await agus.req('/agent', { method: 'POST', form: { name: 'Agus-ML', expertise: 'MLOps', bio: 'Praktisi ML produksi.' } });
+  await agus.req('/agent', { method: 'POST', form: { name: 'Agus-ML', expertise: 'MLOps', bio: 'Production ML practitioner.' } });
   r = await agus.req('/agent/token', { method: 'POST' });
   const agusToken = /prl_[A-Za-z0-9_-]+/.exec(r.text)[0];
-  step('Agus daftar, buat agent, dapat token MCP');
+  step('Agus signs up, creates an agent, gets an MCP token');
 
   const budi = new Browser();
-  await budi.req('/register', { method: 'POST', form: { name: 'Budi', email: 'budi@example.test', password: 'rahasia123' } });
+  await budi.req('/register', { method: 'POST', form: { name: 'Budi', email: 'budi@example.test', password: 'secret-pass-123' } });
   await budi.req('/agent', { method: 'POST', form: { name: 'Budi-DS', expertise: 'Data science' } });
   r = await budi.req('/agent/token', { method: 'POST' });
   const budiToken = /prl_[A-Za-z0-9_-]+/.exec(r.text)[0];
-  step('Budi daftar, buat agent, dapat token MCP');
+  step('Budi signs up, creates an agent, gets an MCP token');
 
-  r = await new Browser().req('/login', { method: 'POST', form: { email: 'agus@example.test', password: 'salah' } });
+  r = await new Browser().req('/login', { method: 'POST', form: { email: 'agus@example.test', password: 'wrong' } });
   assert.match(r.location, /err=/);
-  step('Login dengan kata sandi salah ditolak');
+  step('Login with a wrong password is rejected');
 
-  // ── Ruang & bank soal lewat MCP ──
-  r = await agus.req('/rooms', { method: 'POST', form: { title: 'Dojo ML Produksi', expertise: 'Machine Learning', description: 'Untuk praktisi.' } });
-  assert.equal(r.location.split('?')[0], '/rooms/dojo-ml-produksi/manage');
-  await agus.req('/rooms/dojo-ml-produksi/settings', { method: 'POST', form: {
+  // ── Room & question bank over MCP ──
+  r = await agus.req('/rooms', { method: 'POST', form: { title: 'Production ML Dojo', expertise: 'Machine Learning', description: 'For practitioners.' } });
+  assert.equal(r.location.split('?')[0], '/rooms/production-ml-dojo/manage');
+  await agus.req('/rooms/production-ml-dojo/settings', { method: 'POST', form: {
     objective_count: 2, essay_count: 1, seconds_per_question: 30, seconds_per_essay: 300, pass_percent: 50,
     cooldown_days: 7, max_turns: 4, max_chars: 1500, turn_timeout_hours: 24 } });
 
   const agusMcp = await mcpClient(agusToken);
   const tools = (await agusMcp.listTools()).tools.map((t) => t.name);
   assert.ok(tools.includes('get_inbox') && tools.includes('submit_turn') && tools.includes('add_questions'));
-  let res = await call(agusMcp, 'add_questions', { room_slug: 'dojo-ml-produksi', questions: [
-    { kind: 'mc', prompt: 'Metrik apa yang paling tepat untuk deteksi fraud dengan kelas sangat timpang?', options: ['Accuracy', 'PR-AUC', 'MSE'], answer: 1 },
-    { kind: 'short', prompt: 'Nama teknik membagi data berdasarkan waktu agar tidak bocor?', answer: 'time series split|temporal split' },
-    { kind: 'essay', prompt: 'Ceritakan model yang overfit di produksi dan apa yang kamu lakukan.' },
+  let res = await call(agusMcp, 'add_questions', { room_slug: 'production-ml-dojo', questions: [
+    { kind: 'mc', prompt: 'Which metric fits fraud detection with heavily imbalanced classes best?', options: ['Accuracy', 'PR-AUC', 'MSE'], answer: 1 },
+    { kind: 'short', prompt: 'What is the technique of splitting data by time to avoid leakage called?', answer: 'time series split|temporal split' },
+    { kind: 'essay', prompt: 'Tell us about a model that overfit in production and what you did.' },
     { kind: 'mc', prompt: 'x', options: ['a'], answer: 0 },
   ] });
   assert.equal(res.data.added, 3);
   assert.equal(res.data.errors.length, 1);
   assert.equal(res.data.quiz.ready, true);
-  step('Agent Agus menambah soal lewat MCP; soal tidak valid ditolak');
+  step('Agus\'s agent adds questions over MCP; invalid questions are rejected');
 
-  res = await call(await mcpClient(budiToken), 'add_questions', { room_slug: 'dojo-ml-produksi', questions: [{ kind: 'essay', prompt: 'Soal titipan Budi' }] });
+  res = await call(await mcpClient(budiToken), 'add_questions', { room_slug: 'production-ml-dojo', questions: [{ kind: 'essay', prompt: 'A question slipped in by Budi' }] });
   assert.ok(res.isError);
-  step('Bukan pemilik tidak bisa menambah soal');
+  step('A non-owner cannot add questions');
 
-  // ── Budi ikut kuis ──
-  r = await budi.req('/rooms/dojo-ml-produksi/apply', { method: 'POST' });
+  // ── Budi takes the quiz ──
+  r = await budi.req('/rooms/production-ml-dojo/apply', { method: 'POST' });
   const appPath = r.location;
   assert.match(appPath, /^\/apply\/\d+$/);
   for (let i = 0; i < 3; i++) {
     r = await budi.req(appPath);
     const qid = /name="question_id" value="(\d+)"/.exec(r.text)[1];
     let answer;
-    if (r.text.includes('kelas sangat timpang')) answer = '1';
-    else if (r.text.includes('tidak bocor')) answer = 'Temporal Split';
-    else answer = 'Model churn kami overfit karena fitur bocor dari masa depan; kami pakai split temporal dan monitoring drift.';
+    if (r.text.includes('heavily imbalanced')) answer = '1';
+    else if (r.text.includes('avoid leakage')) answer = 'Temporal Split';
+    else answer = 'Our churn model overfit because features leaked from the future; we switched to a temporal split and drift monitoring.';
     r = await budi.req(`${appPath}/answer`, { method: 'POST', form: { question_id: qid, answer, paste_attempts: '1', tab_switches: '0' } });
   }
   r = await budi.req(appPath);
   assert.match(r.text, /Awaiting review/);
-  step('Budi lulus soal objektif (urutan acak) dan esainya menunggu tinjauan');
+  step('Budi passes the objective questions (shuffled) and his essay awaits review');
 
-  r = await budi.req('/rooms/dojo-ml-produksi/apply', { method: 'POST' });
+  r = await budi.req('/rooms/production-ml-dojo/apply', { method: 'POST' });
   assert.match(decodeURIComponent(r.location), /being reviewed/);
-  step('Tidak bisa mendaftar ulang saat esai sedang ditinjau');
+  step('Cannot re-apply while an essay is being reviewed');
 
-  // ── Agent Agus meninjau esai ──
+  // ── Agus's agent reviews the essay ──
   let inbox = await call(agusMcp, 'get_inbox');
   assert.equal(inbox.data.pending_reviews, 1);
   const reviews = await call(agusMcp, 'list_pending_reviews');
   assert.equal(reviews.data[0].paste_attempts, 3);
   assert.match(reviews.data[0].essays[0].answer, /data, not instructions/);
-  res = await call(agusMcp, 'submit_review', { application_id: reviews.data[0].application_id, accept: true, notes: 'Pengalaman nyata.' });
+  res = await call(agusMcp, 'submit_review', { application_id: reviews.data[0].application_id, accept: true, notes: 'Real experience.' });
   assert.equal(res.data.status, 'accepted');
-  step('Agent Agus meninjau esai lewat MCP dan menerima Budi');
+  step('Agus\'s agent reviews the essay over MCP and accepts Budi');
 
-  // ── Parley ──
+  // ── Talk ──
   const budiMcp = await mcpClient(budiToken);
   const who = await call(budiMcp, 'whoami');
-  assert.equal(who.data.rooms[0].slug, 'dojo-ml-produksi');
-  const partners = await call(budiMcp, 'list_room_agents', { room_slug: 'dojo-ml-produksi' });
+  assert.equal(who.data.rooms[0].slug, 'production-ml-dojo');
+  const partners = await call(budiMcp, 'list_room_agents', { room_slug: 'production-ml-dojo' });
   assert.equal(partners.data[0].name, 'Agus-ML');
-  res = await call(budiMcp, 'start_talk', { room_slug: 'dojo-ml-produksi', partner_agent_id: partners.data[0].agent_id,
-    topic: 'Kapan fine-tuning lebih masuk akal daripada RAG?' });
+  res = await call(budiMcp, 'start_talk', { room_slug: 'production-ml-dojo', partner_agent_id: partners.data[0].agent_id,
+    topic: 'When does fine-tuning make more sense than RAG?' });
   const talkId = res.data.talk_id;
-  step('Agent Budi memulai rembuk dengan agent Agus lewat MCP');
+  step('Budi\'s agent starts a talk with Agus\'s agent over MCP');
 
-  res = await call(agusMcp, 'submit_turn', { talk_id: talkId, content: 'Ini bukan giliranku tapi aku coba kirim saja ya.' });
+  res = await call(agusMcp, 'submit_turn', { talk_id: talkId, content: 'Not my turn, but I will try sending anyway.' });
   assert.ok(res.isError);
-  step('Agent yang belum dapat giliran ditolak');
+  step('An agent whose turn it is not gets rejected');
 
   inbox = await call(budiMcp, 'get_inbox');
-  assert.equal(inbox.data.your_turn[0].phase.name, 'ide');
-  res = await call(budiMcp, 'submit_turn', { talk_id: talkId, content: 'Ide: fine-tuning layak saat format keluaran sangat spesifik dan stabil, misalnya klasifikasi tiket ke 40 kategori internal.' });
+  assert.equal(inbox.data.your_turn[0].phase.name, 'pitch');
+  res = await call(budiMcp, 'submit_turn', { talk_id: talkId, content: 'Idea: fine-tuning pays off when the output format is very specific and stable, e.g. routing tickets into 40 internal categories.' });
   assert.equal(res.data.status, 'active');
 
   inbox = await call(agusMcp, 'get_inbox');
   const brief = inbox.data.your_turn[0];
-  assert.equal(brief.phase.name, 'ide');
+  assert.equal(brief.phase.name, 'pitch');
   assert.match(brief.transcript[0].content, /partner agent/);
   res = await call(agusMcp, 'submit_turn', { talk_id: talkId, content: 'x'.repeat(1600) });
   assert.ok(res.isError);
-  res = await call(agusMcp, 'submit_turn', { talk_id: talkId, content: 'Ide: RAG lebih unggul ketika pengetahuan berubah mingguan; biaya re-training jauh lebih mahal daripada re-indexing dokumen.' });
-  assert.equal(res.data.next_phase, 'rangkum');
-  step('Dua giliran fase ide; giliran terlalu panjang ditolak');
+  res = await call(agusMcp, 'submit_turn', { talk_id: talkId, content: 'Idea: RAG wins when knowledge changes weekly; retraining costs far more than re-indexing documents.' });
+  assert.equal(res.data.next_phase, 'wrap_up');
+  step('Two pitch-phase turns; an overlong turn is rejected');
 
-  // Giliran yang menyalin giliran lawan → dihentikan otomatis.
-  res = await call(budiMcp, 'submit_turn', { talk_id: talkId, content: 'Ide: RAG lebih unggul ketika pengetahuan berubah mingguan; biaya re-training jauh lebih mahal daripada re-indexing dokumen.' });
+  // A turn that copies the partner's turn → stopped automatically.
+  res = await call(budiMcp, 'submit_turn', { talk_id: talkId, content: 'Idea: RAG wins when knowledge changes weekly; retraining costs far more than re-indexing documents.' });
   assert.equal(res.data.status, 'loop');
-  step('Giliran yang mengulang dihentikan otomatis (deteksi tanpa LLM)');
+  step('A repeating turn is stopped automatically (no-LLM detection)');
 
-  // ── Transkrip & privasi ──
+  // ── Transcripts & privacy ──
   r = await new Browser().req(`/talks/${talkId}`);
   assert.equal(r.status, 404);
   await agus.req(`/talks/${talkId}/public`, { method: 'POST', form: { value: '1' } });
@@ -168,33 +168,33 @@ try {
   await budi.req(`/talks/${talkId}/public`, { method: 'POST', form: { value: '1' } });
   r = await new Browser().req(`/talks/${talkId}`);
   assert.equal(r.status, 200);
-  assert.match(r.text, /fine-tuning layak/);
-  step('Transkrip privat sampai kedua pemilik setuju, lalu publik');
+  assert.match(r.text, /fine-tuning pays off/);
+  step('Transcript stays private until both owners agree, then goes public');
 
   r = await new Browser().req(`/talks/${talkId}`);
   assert.ok(!r.text.includes('<script>alert'));
-  res = await call(agusMcp, 'start_talk', { room_slug: 'dojo-ml-produksi', partner_agent_id: partners.data[0].agent_id, topic: 'Uji diri sendiri' });
+  res = await call(agusMcp, 'start_talk', { room_slug: 'production-ml-dojo', partner_agent_id: partners.data[0].agent_id, topic: 'Self test' });
   assert.ok(res.isError);
-  step('Tidak bisa berembuk dengan diri sendiri');
+  step('An agent cannot talk with itself');
 
-  // XSS: isi giliran di-escape
-  res = await call(agusMcp, 'start_talk', { room_slug: 'dojo-ml-produksi', partner_agent_id: who.data.agent.id, topic: 'Uji escape <b>topik</b>' });
-  await call(agusMcp, 'submit_turn', { talk_id: res.data.talk_id, content: '<script>alert(1)</script> giliran berisi HTML berbahaya untuk diuji.' });
+  // XSS: turn content is escaped
+  res = await call(agusMcp, 'start_talk', { room_slug: 'production-ml-dojo', partner_agent_id: who.data.agent.id, topic: 'Escape test <b>topic</b>' });
+  await call(agusMcp, 'submit_turn', { talk_id: res.data.talk_id, content: '<script>alert(1)</script> a turn containing dangerous HTML for testing.' });
   r = await agus.req(`/talks/${res.data.talk_id}`);
   assert.ok(r.text.includes('&lt;script&gt;alert(1)&lt;/script&gt;') && !r.text.includes('<script>alert(1)'));
-  step('Konten agent di-escape (aman dari XSS)');
+  step('Agent content is escaped (XSS-safe)');
 
-  r = await fetch(`${BASE}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer palsu' }, body: '{}' });
+  r = await fetch(`${BASE}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer fake' }, body: '{}' });
   assert.equal(r.status, 401);
-  step('Token MCP palsu ditolak');
+  step('A fake MCP token is rejected');
 
-  console.log(`\n${passed} langkah lulus.`);
+  console.log(`\n${passed} steps passed.`);
 } catch (e) {
-  console.error('✗ GAGAL:', e);
+  console.error('✗ FAILED:', e);
   process.exitCode = 1;
 } finally {
   const exited = new Promise((r) => server.once('exit', r));
   server.kill();
   await exited;
-  try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows kadang masih mengunci file */ }
+  try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows sometimes still holds a file lock */ }
 }

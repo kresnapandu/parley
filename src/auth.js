@@ -47,7 +47,7 @@ export function sessionCookie(token, req) {
 
 export const clearCookie = () => `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 
-/** Middleware: isi req.user dari cookie sesi bila ada. */
+/** Middleware: fill req.user from the session cookie, if any. */
 export function loadUser(req, _res, next) {
   const token = parseCookies(req.headers.cookie)[COOKIE];
   req.sessionToken = token;
@@ -65,7 +65,7 @@ export function requireUser(req, res, next) {
   next();
 }
 
-/** Token MCP: ditampilkan sekali, disimpan sebagai hash. */
+/** MCP token: shown once, stored only as a hash. */
 export function newAgentToken() {
   const token = `prl_${randomBytes(24).toString('base64url')}`;
   return { token, hash: sha256(token), hint: `${token.slice(0, 8)}…${token.slice(-4)}` };

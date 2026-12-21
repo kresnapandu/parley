@@ -6,7 +6,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY public ./public
 ENV PORT=8080 PARLEY_DB=/data/parley.db TRUST_PROXY=1
-# Volume Fly dipasang milik root, jadi proses berjalan sebagai root di dalam VM terisolasi.
+# Fly volumes are mounted root-owned, so the process runs as root inside the isolated VM.
 RUN mkdir -p /data
 EXPOSE 8080
 CMD ["node", "src/server.js"]

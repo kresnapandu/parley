@@ -1,4 +1,4 @@
-// Timer kuis + sinyal anti-contek. Server tetap jadi penentu: jawaban yang terlambat dihitung salah.
+// Quiz timer + anti-cheating signals. The server has the final say: late answers count as wrong.
 (() => {
   const box = document.querySelector('.quiz');
   const form = document.getElementById('quiz-form');
@@ -16,7 +16,7 @@
     bar.style.width = `${(left / limit) * 100}%`;
     box.classList.toggle('hurry', left <= Math.min(10, limit / 4));
     if (left <= 0 && !submitted) {
-      // Waktu habis: kirim apa pun yang ada agar lanjut ke soal berikutnya.
+      // Time's up: submit whatever is there and move on to the next question.
       submitted = true;
       form.querySelectorAll('[required]').forEach((el) => el.removeAttribute('required'));
       form.submit();

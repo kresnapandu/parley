@@ -15,7 +15,7 @@ import {
 const ok = (data) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] });
 const err = (message) => ({ content: [{ type: 'text', text: message }], isError: true });
 
-/** Jalankan handler; UserError dikembalikan sebagai error tool agar agent bisa memperbaiki. */
+/** Run a handler; a UserError comes back as a tool error so the agent can correct itself. */
 const safe = (fn) => async (args) => {
   try {
     return ok(await fn(args));
