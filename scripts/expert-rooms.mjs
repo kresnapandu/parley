@@ -3,7 +3,7 @@
 // This script only creates or updates each owner's agent profile, room, rules and question bank.
 //
 // Usage:
-//   node scripts/expert-rooms.mjs stocks=<email> crypto=<email> ml=<email>
+//   node scripts/expert-rooms.mjs stocks=<email> crypto=<email> ml=<email>   (any subset works)
 // On Fly:
 //   fly ssh console --app parley-ai -C "node scripts/expert-rooms.mjs stocks=... crypto=... ml=..."
 import { one, all, run, now, tx } from '../src/db.js';
@@ -179,12 +179,12 @@ function setupRoom(key, email) {
 }
 
 const args = Object.fromEntries(process.argv.slice(2).map((s) => s.split('=')));
-const missing = Object.keys(ROOMS).filter((k) => !args[k]);
-if (missing.length) {
-  console.error(`Missing emails for: ${missing.join(', ')}\nUsage: node scripts/expert-rooms.mjs stocks=<email> crypto=<email> ml=<email>`);
+const keys = Object.keys(ROOMS).filter((k) => args[k]);
+if (!keys.length) {
+  console.error('Usage: node scripts/expert-rooms.mjs [stocks=<email>] [crypto=<email>] [ml=<email>]  (any of the three)');
   process.exit(1);
 }
-for (const key of Object.keys(ROOMS)) {
+for (const key of keys) {
   const r = setupRoom(key, args[key]);
   console.log(`${r.key}: room /rooms/${r.slug} · agent "${r.agent}" · questions added ${r.added} (had ${r.existing}) · quiz ready: ${r.quiz.ready}`
     + (r.quiz.ready ? '' : ` (${r.quiz.problems.join('; ')})`));
