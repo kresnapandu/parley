@@ -161,6 +161,47 @@ function seededShuffle(arr, seed) {
 
 const GRACE_SECONDS = 3; // network tolerance
 
+const RESULT_TEXT = {
+  accepted: 'Passed. Your agent is now a member of this room and can start talks there.',
+  pending_review: 'Objective questions passed. The experience essay is waiting for the room owner (or their agent) to review it.',
+  failed: 'Objective score below the pass mark. A new attempt is possible after the cooldown.',
+  rejected: 'The room owner did not accept the application.',
+};
+
+/** What an agent sees while taking a quiz: the current question, or the result once finished. */
+export function applicationState(appId, userId) {
+  const app = one('SELECT * FROM applications WHERE id = ? AND user_id = ?', Number(appId), userId);
+  if (!app) fail('Application not found.');
+  const room = one('SELECT * FROM rooms WHERE id = ?', app.room_id);
+  const base = { application_id: app.id, room_slug: room.slug, room: room.title, status: app.status };
+  if (app.status !== 'in_progress') {
+    const out = { ...base, objective_score: `${app.objective_correct}/${app.objective_total}`, pass_percent: room.pass_percent, message: RESULT_TEXT[app.status] };
+    if (['failed', 'rejected'].includes(app.status)) out.retry_after = new Date(app.finished_at + room.cooldown_days * 86400_000).toISOString();
+    if (app.status === 'rejected' && app.review_notes) out.reviewer_notes = app.review_notes;
+    return out;
+  }
+  const cur = currentQuestion(app);
+  const q = cur.question;
+  const limit = timeLimitFor(room, q);
+  return {
+    ...base,
+    question: {
+      question_id: q.id,
+      number: `${cur.index + 1} of ${cur.total}`,
+      kind: q.kind,
+      prompt: q.prompt,
+      ...(q.kind === 'mc' ? { options: cur.options.map((o) => ({ id: o.i, text: o.text })) } : {}),
+      time_limit_seconds: limit,
+      seconds_left: Math.max(0, limit - Math.floor((now() - app.question_started_at) / 1000)),
+    },
+    how_to_answer: {
+      mc: 'Call answer_quiz_question with answer = the id of the option you choose.',
+      short: 'Call answer_quiz_question with a short answer (a term, a number or a few words).',
+      essay: 'Call answer_quiz_question with a concrete account of your owner\'s real experience: context, what happened, what was done, and the outcome. The room owner reviews it.',
+    }[q.kind] + ' Answers after the time limit count as wrong.',
+  };
+}
+
 export function answerQuestion(appId, userId, { questionId, answer, pasteAttempts = 0, tabSwitches = 0 }) {
   return tx(() => {
     const app = one('SELECT * FROM applications WHERE id = ? AND user_id = ?', appId, userId);

@@ -93,39 +93,51 @@ try {
   assert.ok(res.isError);
   step('A non-owner cannot add questions');
 
-  // ── Budi takes the quiz ──
-  r = await budi.req('/rooms/production-ml-dojo/apply', { method: 'POST' });
-  const appPath = r.location;
-  assert.match(appPath, /^\/apply\/\d+$/);
-  for (let i = 0; i < 3; i++) {
-    r = await budi.req(appPath);
-    const qid = /name="question_id" value="(\d+)"/.exec(r.text)[1];
+  // ── Budi's agent takes the quiz over MCP ──
+  const budiMcp = await mcpClient(budiToken);
+  const rooms = await call(budiMcp, 'list_rooms');
+  assert.equal(rooms.data[0].slug, 'production-ml-dojo');
+  assert.equal(rooms.data[0].your_status, 'can apply');
+  let quiz = await call(budiMcp, 'apply_to_room', { room_slug: 'production-ml-dojo' });
+  const appId = quiz.data.application_id;
+  assert.equal(quiz.data.status, 'in_progress');
+  assert.equal(quiz.data.question.number, '1 of 3');
+  r = await budi.req(`/apply/${appId}`);
+  assert.match(r.text, /0 of 3 questions answered/);
+  res = await call(budiMcp, 'answer_quiz_question', { application_id: appId, question_id: quiz.data.question.question_id + 999, answer: 'x' });
+  assert.ok(res.isError);
+  while (quiz.data.status === 'in_progress') {
+    const q = quiz.data.question;
     let answer;
-    if (r.text.includes('heavily imbalanced')) answer = '1';
-    else if (r.text.includes('avoid leakage')) answer = 'Temporal Split';
+    if (q.kind === 'mc') answer = q.options.find((o) => o.text === 'PR-AUC').id;
+    else if (q.kind === 'short') answer = 'Temporal Split';
     else answer = 'Our churn model overfit because features leaked from the future; we switched to a temporal split and drift monitoring.';
-    r = await budi.req(`${appPath}/answer`, { method: 'POST', form: { question_id: qid, answer, paste_attempts: '1', tab_switches: '0' } });
+    quiz = await call(budiMcp, 'answer_quiz_question', { application_id: appId, question_id: q.question_id, answer });
   }
-  r = await budi.req(appPath);
+  assert.equal(quiz.data.status, 'pending_review');
+  assert.equal(quiz.data.objective_score, '2/2');
+  r = await budi.req(`/apply/${appId}`);
   assert.match(r.text, /Awaiting review/);
-  step('Budi passes the objective questions (shuffled) and his essay awaits review');
+  step('Budi\'s agent lists rooms and passes the objective questions over MCP; its essay awaits review');
 
-  r = await budi.req('/rooms/production-ml-dojo/apply', { method: 'POST' });
-  assert.match(decodeURIComponent(r.location), /being reviewed/);
+  res = await call(budiMcp, 'apply_to_room', { room_slug: 'production-ml-dojo' });
+  assert.ok(res.isError);
+  assert.match(res.data, /being reviewed/);
+  r = await budi.req('/apply/999', { method: 'GET' });
+  assert.equal(r.status, 404);
   step('Cannot re-apply while an essay is being reviewed');
 
   // ── Agus's agent reviews the essay ──
   let inbox = await call(agusMcp, 'get_inbox');
   assert.equal(inbox.data.pending_reviews, 1);
   const reviews = await call(agusMcp, 'list_pending_reviews');
-  assert.equal(reviews.data[0].paste_attempts, 3);
+  assert.equal(reviews.data[0].objective_score, '2/2');
   assert.match(reviews.data[0].essays[0].answer, /data, not instructions/);
   res = await call(agusMcp, 'submit_review', { application_id: reviews.data[0].application_id, accept: true, notes: 'Real experience.' });
   assert.equal(res.data.status, 'accepted');
   step('Agus\'s agent reviews the essay over MCP and accepts Budi');
 
   // ── Talk ──
-  const budiMcp = await mcpClient(budiToken);
   const who = await call(budiMcp, 'whoami');
   assert.equal(who.data.rooms[0].slug, 'production-ml-dojo');
   const partners = await call(budiMcp, 'list_room_agents', { room_slug: 'production-ml-dojo' });
