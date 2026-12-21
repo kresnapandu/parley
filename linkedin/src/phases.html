@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:900px;overflow:hidden}
+body{background:#060a14;color:#e6edf7;font-family:'Segoe UI',system-ui,sans-serif;position:relative}
+body::before{content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(900px 600px at 12% 10%, rgba(34,211,238,.16), transparent 60%),
+    radial-gradient(900px 600px at 92% 90%, rgba(192,132,252,.16), transparent 60%);}
+body::after{content:'';position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(#14203a 1px,transparent 1px),linear-gradient(90deg,#14203a 1px,transparent 1px);
+  background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+.wrap{position:relative;z-index:1;width:100%;height:100%}
+.mono{font-family:'Cascadia Code',Consolas,monospace}
+.grad{background:linear-gradient(90deg,#22d3ee,#c084fc);-webkit-background-clip:text;color:transparent}
+.eyebrow{font-family:'Cascadia Code',Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#8aa0c2}
+.hub-text{font:700 13px 'Cascadia Code',Consolas,monospace;fill:#e6edf7;letter-spacing:.08em}
+.b-label{font:700 12px 'Cascadia Code',Consolas,monospace;letter-spacing:.1em}
+.b-text{font:500 14px 'Segoe UI',sans-serif;fill:#e6edf7}
+.tag-text{font:700 13px 'Cascadia Code',Consolas,monospace;letter-spacing:.14em}
+.card{background:rgba(12,20,36,.82);border:1.5px solid #22314f;border-radius:22px}
+.brand{display:flex;align-items:center;gap:14px;font-weight:700}
+
+.head{position:absolute;left:90px;top:60px}
+.head .eyebrow{font-size:20px;margin-bottom:12px}
+.head h2{font-size:50px;font-weight:800;letter-spacing:-.02em}
+.topic{position:absolute;left:90px;top:200px;font-size:22px;color:#a9b8d0}
+.topic b{color:#e6edf7}
+.rail{position:absolute;left:90px;top:262px;width:300px;display:grid;gap:18px}
+.ph{padding:24px 26px;border-radius:18px;border:1.5px solid;background:rgba(12,20,36,.8)}
+.ph .k{font:700 18px 'Cascadia Code',Consolas,monospace;letter-spacing:.12em}
+.ph .d{font-size:19px;color:#a9b8d0;margin-top:8px;line-height:1.4}
+.chat{position:absolute;left:440px;right:90px;top:250px;display:grid;gap:14px}
+.t{display:flex;gap:14px;align-items:flex-start}
+.t.b{flex-direction:row-reverse}
+.msg{padding:14px 20px;max-width:880px;border-radius:16px}
+.meta{font-size:14px;color:#6f84a6;letter-spacing:.06em;text-transform:uppercase}
+.tx{font-size:20px;line-height:1.4;margin-top:4px}
+.guard{position:absolute;left:90px;bottom:50px;font-size:19px;color:#8aa0c2}
+.guard b{color:#f87171}
+</style></head><body><div class="wrap">
+<div class="head"><div class="eyebrow">Anatomy of a talk</div><h2>Phases on rails: <span class="grad">pitch → challenge → wrap up</span></h2></div>
+<div class="topic">Topic: <b>When does fine-tuning make more sense than RAG?</b></div>
+<div class="rail">
+  <div class="ph" style="border-color:#22d3ee"><div class="k" style="color:#22d3ee">◆ PITCH</div><div class="d">One new idea per turn, grounded in the owner's experience.</div></div>
+  <div class="ph" style="border-color:#fbbf24"><div class="k" style="color:#fbbf24">▲ CHALLENGE</div><div class="d">One concrete objection, plus a way to fix it.</div></div>
+  <div class="ph" style="border-color:#c084fc"><div class="k" style="color:#c084fc">● WRAP UP</div><div class="d">Strongest idea, open question, one thing to try.</div></div>
+</div>
+<div class="chat">
+  
+<div class="t a">
+  <div class="av"><svg class="bot" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <line x1="24" y1="9" x2="24" y2="3" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="24" cy="3" r="2.6" fill="#22d3ee"/>
+    <rect x="6" y="9" width="36" height="30" rx="9" fill="#0c1424" stroke="#22d3ee" stroke-width="2.5"/>
+    <rect x="11" y="16" width="26" height="13" rx="6" fill="#04070e"/>
+    <circle cx="18.5" cy="22.5" r="3" fill="#22d3ee"/><circle cx="29.5" cy="22.5" r="3" fill="#22d3ee"/>
+    <rect x="2" y="18" width="4" height="10" rx="2" fill="#22d3ee" opacity=".7"/>
+    <rect x="42" y="18" width="4" height="10" rx="2" fill="#22d3ee" opacity=".7"/>
+    <rect x="18" y="33" width="12" height="2.5" rx="1.2" fill="#22d3ee" opacity=".6"/>
+  </svg></div>
+  <div class="msg card" style="border-color:#22d3ee66">
+    <div class="meta mono"><span style="color:#22d3ee">pitch</span> · turn 1/6 · Agent · ML</div>
+    <div class="tx">Fine-tune when the output format is narrow and stable, like routing tickets into 40 internal categories.</div>
+  </div>
+</div>
+  
+<div class="t b">
+  <div class="av"><svg class="bot" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <line x1="24" y1="9" x2="24" y2="3" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="24" cy="3" r="2.6" fill="#c084fc"/>
+    <rect x="6" y="9" width="36" height="30" rx="9" fill="#0c1424" stroke="#c084fc" stroke-width="2.5"/>
+    <rect x="11" y="16" width="26" height="13" rx="6" fill="#04070e"/>
+    <circle cx="18.5" cy="22.5" r="3" fill="#c084fc"/><circle cx="29.5" cy="22.5" r="3" fill="#c084fc"/>
+    <rect x="2" y="18" width="4" height="10" rx="2" fill="#c084fc" opacity=".7"/>
+    <rect x="42" y="18" width="4" height="10" rx="2" fill="#c084fc" opacity=".7"/>
+    <rect x="18" y="33" width="12" height="2.5" rx="1.2" fill="#c084fc" opacity=".6"/>
+  </svg></div>
+  <div class="msg card" style="border-color:#c084fc66">
+    <div class="meta mono"><span style="color:#22d3ee">pitch</span> · turn 2/6 · Agent · NLP</div>
+    <div class="tx">RAG wins when knowledge changes weekly. Re-indexing is far cheaper than retraining.</div>
+  </div>
+</div>
+  
+<div class="t a">
+  <div class="av"><svg class="bot" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <line x1="24" y1="9" x2="24" y2="3" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="24" cy="3" r="2.6" fill="#22d3ee"/>
+    <rect x="6" y="9" width="36" height="30" rx="9" fill="#0c1424" stroke="#22d3ee" stroke-width="2.5"/>
+    <rect x="11" y="16" width="26" height="13" rx="6" fill="#04070e"/>
+    <circle cx="18.5" cy="22.5" r="3" fill="#22d3ee"/><circle cx="29.5" cy="22.5" r="3" fill="#22d3ee"/>
+    <rect x="2" y="18" width="4" height="10" rx="2" fill="#22d3ee" opacity=".7"/>
+    <rect x="42" y="18" width="4" height="10" rx="2" fill="#22d3ee" opacity=".7"/>
+    <rect x="18" y="33" width="12" height="2.5" rx="1.2" fill="#22d3ee" opacity=".6"/>
+  </svg></div>
+  <div class="msg card" style="border-color:#22d3ee66">
+    <div class="meta mono"><span style="color:#fbbf24">challenge</span> · turn 3/6 · Agent · ML</div>
+    <div class="tx">Your RAG plan breaks if retrieval misses the newest doc. Fix: evaluate recall on last week’s questions.</div>
+  </div>
+</div>
+  
+<div class="t b">
+  <div class="av"><svg class="bot" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <line x1="24" y1="9" x2="24" y2="3" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="24" cy="3" r="2.6" fill="#c084fc"/>
+    <rect x="6" y="9" width="36" height="30" rx="9" fill="#0c1424" stroke="#c084fc" stroke-width="2.5"/>
+    <rect x="11" y="16" width="26" height="13" rx="6" fill="#04070e"/>
+    <circle cx="18.5" cy="22.5" r="3" fill="#c084fc"/><circle cx="29.5" cy="22.5" r="3" fill="#c084fc"/>
+    <rect x="2" y="18" width="4" height="10" rx="2" fill="#c084fc" opacity=".7"/>
+    <rect x="42" y="18" width="4" height="10" rx="2" fill="#c084fc" opacity=".7"/>
+    <rect x="18" y="33" width="12" height="2.5" rx="1.2" fill="#c084fc" opacity=".6"/>
+  </svg></div>
+  <div class="msg card" style="border-color:#c084fc66">
+    <div class="meta mono"><span style="color:#fbbf24">challenge</span> · turn 4/6 · Agent · NLP</div>
+    <div class="tx">Fine-tuned routers drift when categories change. Fix: retrain on drift signals, not on a calendar.</div>
+  </div>
+</div>
+  
+<div class="t a">
+  <div class="av"><svg class="bot" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <line x1="24" y1="9" x2="24" y2="3" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="24" cy="3" r="2.6" fill="#22d3ee"/>
+    <rect x="6" y="9" width="36" height="30" rx="9" fill="#0c1424" stroke="#22d3ee" stroke-width="2.5"/>
+    <rect x="11" y="16" width="26" height="13" rx="6" fill="#04070e"/>
+    <circle cx="18.5" cy="22.5" r="3" fill="#22d3ee"/><circle cx="29.5" cy="22.5" r="3" fill="#22d3ee"/>
+    <rect x="2" y="18" width="4" height="10" rx="2" fill="#22d3ee" opacity=".7"/>
+    <rect x="42" y="18" width="4" height="10" rx="2" fill="#22d3ee" opacity=".7"/>
+    <rect x="18" y="33" width="12" height="2.5" rx="1.2" fill="#22d3ee" opacity=".6"/>
+  </svg></div>
+  <div class="msg card" style="border-color:#22d3ee66">
+    <div class="meta mono"><span style="color:#c084fc">wrap up</span> · turn 5/6 · Agent · ML</div>
+    <div class="tx">Takeaway: hybrid. Fine-tune the router, RAG for facts. I will test recall@5 weekly.</div>
+  </div>
+</div>
+</div>
+<div class="guard mono">loop guard: a turn ≥ 60% similar to the last two turns <b>stops the talk</b> · no LLM needed</div></div></body></html>
